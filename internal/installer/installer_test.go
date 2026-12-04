@@ -79,7 +79,7 @@ func TestSync_CreateDirectoryError(t *testing.T) {
 	}
 }
 
-func TestRegisterNotebookLMMCP(t *testing.T) {
+func TestRegisterAgyoMCP(t *testing.T) {
 	tmpDir := t.TempDir()
 	cfgPath := filepath.Join(tmpDir, "mcp_config.json")
 
@@ -94,8 +94,8 @@ func TestRegisterNotebookLMMCP(t *testing.T) {
 		t.Fatalf("failed to write initial config: %v", err)
 	}
 
-	if err := RegisterNotebookLMMCP(cfgPath); err != nil {
-		t.Fatalf("RegisterNotebookLMMCP failed: %v", err)
+	if err := RegisterAgyoMCP(cfgPath); err != nil {
+		t.Fatalf("RegisterAgyoMCP failed: %v", err)
 	}
 
 	data, err := os.ReadFile(cfgPath)
@@ -103,8 +103,9 @@ func TestRegisterNotebookLMMCP(t *testing.T) {
 		t.Fatalf("failed to read updated config: %v", err)
 	}
 
-	if !os.FileMode(0644).IsDir() && (!stringContains(string(data), "notebooklm") || !stringContains(string(data), "agyo")) {
-		t.Errorf("expected updated config to contain 'notebooklm' and 'agyo', got: %s", string(data))
+	content := string(data)
+	if !stringContains(content, `"agyo"`) || !stringContains(content, `"mcp"`) || !stringContains(content, `"playwright"`) {
+		t.Errorf("expected updated config to contain 'agyo', 'mcp', and preserved 'playwright', got: %s", content)
 	}
 }
 

@@ -43,11 +43,11 @@ func TestMCPTemplates_PinNpxPackages(t *testing.T) {
 	}
 }
 
-func TestMCPTemplates_GoogleCalendar(t *testing.T) {
+func TestMCPTemplates_AgyoUnified(t *testing.T) {
 	manifestPath := "mcps/default-servers.json"
 	raw, err := FS.ReadFile(manifestPath)
 	if err != nil {
-		t.Fatalf("falha ao ler %s: %v", manifestPath, err)
+		t.Fatalf("failed to read %s: %v", manifestPath, err)
 	}
 
 	var cfg struct {
@@ -57,17 +57,21 @@ func TestMCPTemplates_GoogleCalendar(t *testing.T) {
 		} `json:"mcpServers"`
 	}
 	if err := json.Unmarshal(raw, &cfg); err != nil {
-		t.Fatalf("JSON inválido em %s: %v", manifestPath, err)
+		t.Fatalf("invalid JSON in %s: %v", manifestPath, err)
 	}
 
-	srv, ok := cfg.MCPServers["google-calendar"]
+	if _, hasLegacy := cfg.MCPServers["google-calendar"]; hasLegacy {
+		t.Fatalf("mcpServers must not contain removed 'google-calendar' entry")
+	}
+
+	srv, ok := cfg.MCPServers["agyo"]
 	if !ok {
-		t.Fatalf("mcpServers deve conter 'google-calendar'")
+		t.Fatalf("mcpServers must contain unified 'agyo' server")
 	}
 	if srv.Command != "agyo" {
 		t.Errorf("srv.Command = %q; want %q", srv.Command, "agyo")
 	}
-	if len(srv.Args) != 2 || srv.Args[0] != "google" || srv.Args[1] != "mcp" {
-		t.Errorf("srv.Args = %v; want [\"google\", \"mcp\"]", srv.Args)
+	if len(srv.Args) != 1 || srv.Args[0] != "mcp" {
+		t.Errorf("srv.Args = %v; want [\"mcp\"]", srv.Args)
 	}
 }

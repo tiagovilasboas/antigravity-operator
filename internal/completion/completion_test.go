@@ -61,3 +61,23 @@ func TestGenerate_SyncUpdateMCPFlag(t *testing.T) {
 		}
 	}
 }
+
+func TestGenerate_StreamlinedCommands(t *testing.T) {
+	for _, sh := range []string{"bash", "zsh", "fish"} {
+		var buf bytes.Buffer
+		if err := Generate(sh, &buf); err != nil {
+			t.Fatal(err)
+		}
+		out := buf.String()
+		for _, want := range []string{"mcp", "notebooklm", "computer", "analytics", "antigravity"} {
+			if !strings.Contains(out, want) {
+				t.Errorf("%s completion missing expected command/subcommand %q", sh, want)
+			}
+		}
+		for _, forbidden := range []string{"about", "google", "study"} {
+			if strings.Contains(out, forbidden) {
+				t.Errorf("%s completion still contains removed command %q", sh, forbidden)
+			}
+		}
+	}
+}

@@ -8,13 +8,9 @@
       "command": "npx",
       "args": ["-y", "@playwright/mcp@0.0.83"]
     },
-    "notebooklm": {
+    "agyo": {
       "command": "agyo",
-      "args": ["notebooklm", "mcp"]
-    },
-    "google-calendar": {
-      "command": "agyo",
-      "args": ["google", "mcp"]
+      "args": ["mcp"]
     }
   }
 }

@@ -12,7 +12,6 @@ import (
 	"github.com/tiagovilasboas/antigravity-operator/internal/notebook"
 	"github.com/tiagovilasboas/antigravity-operator/internal/platform"
 	"github.com/tiagovilasboas/antigravity-operator/internal/session"
-	"github.com/tiagovilasboas/antigravity-operator/internal/workspace"
 )
 
 func checkHarnessCore(info *platform.Info) CheckItem {
@@ -79,46 +78,6 @@ func checkSessionMemory(dir string) CheckItem {
 		Name:    "Session Memory (.agents/session/)",
 		Status:  status,
 		Details: details,
-	}
-}
-
-func checkGoogleWorkspace(info *platform.Info) CheckItem {
-	const name = "Google Workspace Bridge"
-	geminiDir := ""
-	if info != nil {
-		geminiDir = info.GeminiDir
-	}
-	if geminiDir == "" {
-		home, _ := os.UserHomeDir()
-		geminiDir = filepath.Join(home, ".gemini", "antigravity")
-	}
-	authPath := workspace.AuthFilePathForContext(geminiDir, os.Getenv("AGYO_GOOGLE_CONTEXT"))
-	tok, err := workspace.LoadToken(authPath)
-	if err != nil {
-		return CheckItem{
-			Name:    name,
-			Status:  "INFO",
-			Details: "Não autenticado (execute: agyo google auth)",
-		}
-	}
-	if tok.IsExpired() {
-		if tok.RefreshToken != "" {
-			return CheckItem{
-				Name:    name,
-				Status:  "OK",
-				Details: "Autenticado (token expirado com auto-refresh configurado)",
-			}
-		}
-		return CheckItem{
-			Name:    name,
-			Status:  "WARN",
-			Details: "Token expirado sem refresh token (execute: agyo google auth)",
-		}
-	}
-	return CheckItem{
-		Name:    name,
-		Status:  "OK",
-		Details: "Autenticado e pronto para Calendar e Docs",
 	}
 }
 

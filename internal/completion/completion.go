@@ -35,10 +35,10 @@ _agyo_completion() {
         cword=$COMP_CWORD
     fi
 
-    local commands="init session checkpoint rollback dashboard doctor browser sync hook completion about version help"
-    local session_subcommands="status compact archive list restore watch export"
+    local commands="init session checkpoint rollback dashboard doctor browser notebooklm computer mcp sync hook completion version help"
+    local session_subcommands="status compact archive list restore watch export analytics"
     local browser_subcommands="start status profiles resolve stop tabs open close eval shot"
-    local hook_subcommands="install uninstall"
+    local hook_subcommands="install uninstall antigravity"
     local completion_subcommands="bash zsh fish"
 
     if [ $cword -eq 1 ]; then
@@ -88,10 +88,12 @@ _agyo() {
         'dashboard:Launch local web dashboard for live monitoring and DevTools'
         'doctor:Audit host readiness (OS, Chrome, DevTools 9222, Git, Node/NPX)'
         'browser:Manage isolated Chrome process lifecycle and CDP'
+        'notebooklm:Connect and query Google NotebookLM via browser session'
+        'computer:Inspect desktop accessibility tree and automate GUI actions'
+        'mcp:Serve unified stdio Model Context Protocol (MCP) server'
         'sync:Synchronize canonical rules and MCP manifests to Google Antigravity'
-        'hook:Install or uninstall git pre-commit session continuity hook'
+        'hook:Install or uninstall git pre-commit and Antigravity lifecycle hooks'
         'completion:Generate shell autocompletion script (bash, zsh, fish)'
-        'about:Display manifesto and tribute to the community & Google AI Pro'
         'version:Print version and system architecture'
         'help:Show help information'
     )
@@ -104,6 +106,7 @@ _agyo() {
         'restore:Restore a past archived session into active memory with automatic backup'
         'watch:Stream agent reasoning, subagents, and desktop notifications'
         'export:Export consolidated session report in markdown or HTML'
+        'analytics:Inspect session metrics and token usage analytics'
     )
 
     browser_cmds=(
@@ -122,6 +125,7 @@ _agyo() {
     hook_cmds=(
         'install:Install git pre-commit hook to safeguard session continuity'
         'uninstall:Remove agyo git pre-commit hook'
+        'antigravity:Manage Antigravity lifecycle hooks'
     )
 
     completion_cmds=(
@@ -180,16 +184,18 @@ complete -c agyo -n '__agyo_needs_command' -a 'rollback' -d 'Safely undo agent e
 complete -c agyo -n '__agyo_needs_command' -a 'dashboard' -d 'Launch local web dashboard'
 complete -c agyo -n '__agyo_needs_command' -a 'doctor' -d 'Audit host readiness'
 complete -c agyo -n '__agyo_needs_command' -a 'browser' -d 'Manage isolated Chrome and CDP'
+complete -c agyo -n '__agyo_needs_command' -a 'notebooklm' -d 'Connect and query Google NotebookLM'
+complete -c agyo -n '__agyo_needs_command' -a 'computer' -d 'Inspect desktop and automate GUI actions'
+complete -c agyo -n '__agyo_needs_command' -a 'mcp' -d 'Serve unified stdio MCP server'
 complete -c agyo -n '__agyo_needs_command' -a 'sync' -d 'Synchronize rules and MCP manifests'
-complete -c agyo -n '__agyo_needs_command' -a 'hook' -d 'Manage git pre-commit hook'
+complete -c agyo -n '__agyo_needs_command' -a 'hook' -d 'Manage git and Antigravity hooks'
 complete -c agyo -n '__agyo_needs_command' -a 'completion' -d 'Generate shell completion script'
-complete -c agyo -n '__agyo_needs_command' -a 'about' -d 'Display project manifesto'
 complete -c agyo -n '__agyo_needs_command' -a 'version' -d 'Print version'
 
 # Subcommands
-complete -c agyo -n '__fish_seen_subcommand_from session' -a 'status compact archive list restore watch export'
+complete -c agyo -n '__fish_seen_subcommand_from session' -a 'status compact archive list restore watch export analytics'
 complete -c agyo -n '__fish_seen_subcommand_from browser' -a 'start status profiles resolve stop tabs open close eval shot'
-complete -c agyo -n '__fish_seen_subcommand_from hook' -a 'install uninstall'
+complete -c agyo -n '__fish_seen_subcommand_from hook' -a 'install uninstall antigravity'
 complete -c agyo -n '__fish_seen_subcommand_from completion' -a 'bash zsh fish'
 complete -c agyo -n '__fish_seen_subcommand_from sync' -l update-mcp -d 'Back up and rewrite the MCP manifest'
 `

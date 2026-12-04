@@ -111,7 +111,7 @@ func Sync(info *platform.Info) (*SyncResult, error) {
 		result.MCPPath = mcpDefaultTarget
 	}
 
-	// 3.1 Registra notebooklm no mcp_config.json ativo do Antigravity se existir
+	// 3.1 Registra servidor MCP unificado agyo no mcp_config.json ativo do Antigravity se existir
 	homeDir := info.HomeDir
 	if homeDir == "" {
 		homeDir = filepath.Dir(filepath.Dir(info.GeminiDir))
@@ -122,13 +122,13 @@ func Sync(info *platform.Info) (*SyncResult, error) {
 	}
 	for _, cfgPath := range activeConfigPaths {
 		if fi, err := os.Stat(cfgPath); err == nil && !fi.IsDir() {
-			if err := RegisterNotebookLMMCP(cfgPath); err == nil {
+			if err := RegisterAgyoMCP(cfgPath); err == nil {
 				result.Updated = append(result.Updated, cfgPath)
 			}
 		}
 	}
 
-	// 4. Instalar todas as skills embutidas (agyo + student pack)
+	// 4. Instalar skill embutida (agyo)
 	homeDir = info.HomeDir
 	if homeDir == "" {
 		homeDir = filepath.Dir(filepath.Dir(info.GeminiDir))
@@ -168,8 +168,8 @@ func Sync(info *platform.Info) (*SyncResult, error) {
 	return result, nil
 }
 
-// RegisterNotebookLMMCP assegura que a entrada do servidor MCP notebooklm esteja configurada no arquivo informado.
-func RegisterNotebookLMMCP(mcpConfigPath string) error {
+// RegisterAgyoMCP assegura que a entrada do servidor MCP unificado agyo esteja configurada no arquivo informado.
+func RegisterAgyoMCP(mcpConfigPath string) error {
 	data, err := os.ReadFile(mcpConfigPath)
 	if err != nil {
 		return err
@@ -186,10 +186,10 @@ func RegisterNotebookLMMCP(mcpConfigPath string) error {
 		root["mcpServers"] = servers
 	}
 
-	if _, exists := servers["notebooklm"]; !exists {
-		servers["notebooklm"] = map[string]interface{}{
+	if _, exists := servers["agyo"]; !exists {
+		servers["agyo"] = map[string]interface{}{
 			"command": "agyo",
-			"args":    []string{"notebooklm", "mcp"},
+			"args":    []string{"mcp"},
 		}
 
 		updatedBytes, err := json.MarshalIndent(root, "", "  ")

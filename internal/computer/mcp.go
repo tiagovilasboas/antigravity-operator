@@ -85,7 +85,7 @@ func handleRequest(engine Engine, out io.Writer, req *JSONRPCRequest) {
 			},
 			"serverInfo": map[string]interface{}{
 				"name":    "agyo-computer",
-				"version": "0.5.0",
+				"version": "0.6.0",
 			},
 		})
 
@@ -94,7 +94,7 @@ func handleRequest(engine Engine, out io.Writer, req *JSONRPCRequest) {
 
 	case "tools/list":
 		sendResult(out, req.ID, map[string]interface{}{
-			"tools": getToolDefinitions(),
+			"tools": ToolDefinitions(),
 		})
 
 	case "tools/call":
@@ -114,7 +114,8 @@ func handleRequest(engine Engine, out io.Writer, req *JSONRPCRequest) {
 	}
 }
 
-func getToolDefinitions() []map[string]interface{} {
+// ToolDefinitions retorna as definições das ferramentas MCP de Computer Use.
+func ToolDefinitions() []map[string]interface{} {
 	return []map[string]interface{}{
 		{
 			"name":        "computer_inspect",
@@ -206,6 +207,11 @@ func getToolDefinitions() []map[string]interface{} {
 }
 
 func executeTool(engine Engine, out io.Writer, id interface{}, name string, args map[string]interface{}) {
+	sendResult(out, id, ExecuteTool(engine, name, args))
+}
+
+// ExecuteTool executa uma ferramenta MCP de Computer Use e retorna o resultado canônico.
+func ExecuteTool(engine Engine, name string, args map[string]interface{}) ToolCallResult {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
@@ -213,10 +219,9 @@ func executeTool(engine Engine, out io.Writer, id interface{}, name string, args
 	case "computer_inspect":
 		snap, err := engine.Inspect(ctx)
 		if err != nil {
-			sendToolError(out, id, fmt.Sprintf("Erro ao inspecionar janela: %v", err))
-			return
+			return toolErrorResult(fmt.Sprintf("Erro ao inspecionar janela: %v", err))
 		}
-		sendToolText(out, id, snap.ToText())
+		return toolTextResult(snap.ToText())
 
 	case "computer_action":
 		actionType, _ := args["action"].(string)
@@ -243,16 +248,14 @@ func executeTool(engine Engine, out io.Writer, id interface{}, name string, args
 		}
 
 		if err := engine.Execute(ctx, action); err != nil {
-			sendToolError(out, id, fmt.Sprintf("Erro ao executar ação %s: %v", actionType, err))
-			return
+			return toolErrorResult(fmt.Sprintf("Erro ao executar ação %s: %v", actionType, err))
 		}
-		sendToolText(out, id, fmt.Sprintf("Ação %s executada com sucesso.", actionType))
+		return toolTextResult(fmt.Sprintf("Ação %s executada com sucesso.", actionType))
 
 	case "computer_batch":
 		rawActions, ok := args["actions"].([]interface{})
 		if !ok || len(rawActions) == 0 {
-			sendToolError(out, id, "A lista de ações 'actions' está vazia ou é inválida")
-			return
+			return toolErrorResult("A lista de ações 'actions' está vazia ou é inválida")
 		}
 
 		var actions []Action
@@ -285,10 +288,9 @@ func executeTool(engine Engine, out io.Writer, id interface{}, name string, args
 		}
 
 		if err := engine.ExecuteBatch(ctx, actions); err != nil {
-			sendToolError(out, id, fmt.Sprintf("Erro no lote de ações: %v", err))
-			return
+			return toolErrorResult(fmt.Sprintf("Erro no lote de ações: %v", err))
 		}
-		sendToolText(out, id, fmt.Sprintf("Macro com %d ações executada com sucesso.", len(actions)))
+		return toolTextResult(fmt.Sprintf("Macro com %d ações executada com sucesso.", len(actions)))
 
 	case "computer_shot":
 		opts := ShotOptions{
@@ -312,8 +314,7 @@ func executeTool(engine Engine, out io.Writer, id interface{}, name string, args
 
 		data, path, err := engine.Capture(ctx, opts)
 		if err != nil {
-			sendToolError(out, id, fmt.Sprintf("Erro na captura de tela: %v", err))
-			return
+			return toolErrorResult(fmt.Sprintf("Erro na captura de tela: %v", err))
 		}
 
 		mimeType := "image/jpeg"
@@ -322,39 +323,43 @@ func executeTool(engine Engine, out io.Writer, id interface{}, name string, args
 		}
 
 		b64Data := base64.StdEncoding.EncodeToString(data)
-		sendToolImageAndText(out, id, b64Data, mimeType, fmt.Sprintf("Captura salva em %s (%d bytes)", path, len(data)))
+		return toolImageAndTextResult(b64Data, mimeType, fmt.Sprintf("Captura salva em %s (%d bytes)", path, len(data)))
 
 	default:
-		sendToolError(out, id, fmt.Sprintf("Ferramenta desconhecida: %s", name))
+		return toolErrorResult(fmt.Sprintf("Ferramenta desconhecida: %s", name))
 	}
 }
 
-func sendToolText(out io.Writer, id interface{}, text string) {
-	sendResult(out, id, ToolCallResult{
+func toolTextResult(text string) ToolCallResult {
+	return ToolCallResult{
 		Content: []ContentBlock{
 			{Type: "text", Text: text},
 		},
 		IsError: false,
-	})
+	}
 }
 
-func sendToolImageAndText(out io.Writer, id interface{}, b64Image, mimeType, text string) {
-	sendResult(out, id, ToolCallResult{
+func toolImageAndTextResult(b64Image, mimeType, text string) ToolCallResult {
+	return ToolCallResult{
 		Content: []ContentBlock{
 			{Type: "image", Data: b64Image, MimeType: mimeType},
 			{Type: "text", Text: text},
 		},
 		IsError: false,
-	})
+	}
 }
 
-func sendToolError(out io.Writer, id interface{}, msg string) {
-	sendResult(out, id, ToolCallResult{
+func toolErrorResult(msg string) ToolCallResult {
+	return ToolCallResult{
 		Content: []ContentBlock{
 			{Type: "text", Text: "Erro: " + msg},
 		},
 		IsError: true,
-	})
+	}
+}
+
+func sendToolError(out io.Writer, id interface{}, msg string) {
+	sendResult(out, id, toolErrorResult(msg))
 }
 
 func sendResult(out io.Writer, id interface{}, result interface{}) {

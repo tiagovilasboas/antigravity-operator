@@ -302,16 +302,3 @@ func TestCheckLifecycleHooks(t *testing.T) {
 		t.Errorf("unexpected check status %s", c.Status)
 	}
 }
-
-func TestCheckGoogleWorkspace(t *testing.T) {
-	info := &platform.Info{
-		GeminiDir: t.TempDir(),
-	}
-	c := checkGoogleWorkspace(info)
-	if c.Name != "Google Workspace Bridge" {
-		t.Errorf("expected check name 'Google Workspace Bridge', got %s", c.Name)
-	}
-	if c.Status != "INFO" {
-		t.Errorf("expected INFO when not authenticated, got %s: %s", c.Status, c.Details)
-	}
-}

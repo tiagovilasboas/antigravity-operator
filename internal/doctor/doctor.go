@@ -102,9 +102,6 @@ func Run(info *platform.Info) *Report {
 	// 8. Google NotebookLM Readiness
 	rep.add(checkNotebookLM(info))
 
-	// 8b. Google Workspace Bridge (Calendar e Docs)
-	rep.add(checkGoogleWorkspace(info))
-
 	// 9. Memória Operacional de Sessão (.agents/session/)
 	rep.add(checkSessionMemory("."))
 

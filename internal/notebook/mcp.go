@@ -2,16 +2,11 @@ package notebook
 
 import (
 	"bufio"
-	"context"
 	"encoding/json"
 	"fmt"
 	"io"
-	"os"
-	"path/filepath"
-	"time"
 
 	"github.com/tiagovilasboas/antigravity-operator/internal/platform"
-	"github.com/tiagovilasboas/antigravity-operator/internal/workspace"
 )
 
 // JSONRPCRequest modela uma requisição JSON-RPC 2.0 do MCP.
@@ -88,7 +83,7 @@ func handleRequest(info *platform.Info, out io.Writer, req *JSONRPCRequest) {
 			},
 			"serverInfo": map[string]interface{}{
 				"name":    "agyo-notebooklm",
-				"version": "0.5.0",
+				"version": "0.6.0",
 			},
 		})
 
@@ -97,7 +92,7 @@ func handleRequest(info *platform.Info, out io.Writer, req *JSONRPCRequest) {
 
 	case "tools/list":
 		sendResult(out, req.ID, map[string]interface{}{
-			"tools": getToolDefinitions(),
+			"tools": ToolDefinitions(),
 		})
 
 	case "tools/call":
@@ -117,7 +112,8 @@ func handleRequest(info *platform.Info, out io.Writer, req *JSONRPCRequest) {
 	}
 }
 
-func getToolDefinitions() []map[string]interface{} {
+// ToolDefinitions retorna as definições das ferramentas MCP do NotebookLM.
+func ToolDefinitions() []map[string]interface{} {
 	return []map[string]interface{}{
 		{
 			"name":        "notebooklm_status",
@@ -193,285 +189,93 @@ func getToolDefinitions() []map[string]interface{} {
 				"required": []string{"notebook_id", "url"},
 			},
 		},
-		{
-			"name":        "google_calendar_list_events",
-			"description": "Lista eventos agendados no Google Calendar do usuário (reuniões, prazos, blocos de foco).",
-			"inputSchema": map[string]interface{}{
-				"type": "object",
-				"properties": map[string]interface{}{
-					"max_results": map[string]interface{}{
-						"type":        "integer",
-						"description": "Número máximo de eventos a retornar (padrão 20)",
-					},
-					"time_min": map[string]interface{}{
-						"type":        "string",
-						"description": "Data/hora de início em formato RFC3339 (padrão: agora)",
-					},
-					"time_max": map[string]interface{}{
-						"type":        "string",
-						"description": "Data/hora limite em formato RFC3339",
-					},
-				},
-			},
-		},
-		{
-			"name":        "google_calendar_create_event",
-			"description": "Cria um novo evento no Google Calendar primário do usuário.",
-			"inputSchema": map[string]interface{}{
-				"type": "object",
-				"properties": map[string]interface{}{
-					"summary": map[string]interface{}{
-						"type":        "string",
-						"description": "Título ou resumo do evento",
-					},
-					"start_time": map[string]interface{}{
-						"type":        "string",
-						"description": "Horário de início em formato RFC3339 (ex: 2026-10-15T14:00:00Z)",
-					},
-					"end_time": map[string]interface{}{
-						"type":        "string",
-						"description": "Horário de término em formato RFC3339 (padrão: 1h após o início)",
-					},
-					"description": map[string]interface{}{
-						"type":        "string",
-						"description": "Descrição detalhada do evento",
-					},
-					"location": map[string]interface{}{
-						"type":        "string",
-						"description": "Local ou link de videoconferência",
-					},
-				},
-				"required": []string{"summary", "start_time"},
-			},
-		},
-		{
-			"name":        "google_docs_read",
-			"description": "Lê o conteúdo em texto plano estruturado de um documento do Google Docs pelo ID ou URL.",
-			"inputSchema": map[string]interface{}{
-				"type": "object",
-				"properties": map[string]interface{}{
-					"document_id": map[string]interface{}{
-						"type":        "string",
-						"description": "ID ou URL completa do documento no Google Docs",
-					},
-				},
-				"required": []string{"document_id"},
-			},
-		},
-		{
-			"name":        "google_docs_create",
-			"description": "Cria um novo documento no Google Docs com título e conteúdo inicial opcional.",
-			"inputSchema": map[string]interface{}{
-				"type": "object",
-				"properties": map[string]interface{}{
-					"title": map[string]interface{}{
-						"type":        "string",
-						"description": "Título do novo documento",
-					},
-					"content": map[string]interface{}{
-						"type":        "string",
-						"description": "Conteúdo inicial em texto a ser gravado no documento",
-					},
-				},
-				"required": []string{"title"},
-			},
-		},
 	}
-}
-
-func getWorkspaceToken(info *platform.Info) (string, error) {
-	geminiDir := ""
-	if info != nil {
-		geminiDir = info.GeminiDir
-	}
-	if geminiDir == "" {
-		home, _ := os.UserHomeDir()
-		geminiDir = filepath.Join(home, ".gemini", "antigravity")
-	}
-	return workspace.GetValidAccessToken(context.Background(), geminiDir, os.Getenv("AGYO_GOOGLE_CONTEXT"))
 }
 
 func executeTool(info *platform.Info, out io.Writer, id interface{}, name string, args map[string]interface{}) {
+	sendResult(out, id, ExecuteTool(info, name, args))
+}
+
+// ExecuteTool executa uma ferramenta MCP do NotebookLM e retorna o resultado canônico.
+func ExecuteTool(info *platform.Info, name string, args map[string]interface{}) ToolCallResult {
 	switch name {
 	case "notebooklm_status":
 		st := CheckSession(info, 0)
 		resJSON, _ := json.MarshalIndent(st, "", "  ")
-		sendToolSuccess(out, id, string(resJSON))
+		return toolSuccess(string(resJSON))
 
 	case "notebooklm_list":
 		notebooks, err := ListNotebooks(info, 0)
 		if err != nil {
-			sendToolError(out, id, fmt.Sprintf("Erro ao listar cadernos: %v", err))
-			return
+			return toolError(fmt.Sprintf("Erro ao listar cadernos: %v", err))
 		}
 		if len(notebooks) == 0 {
-			sendToolSuccess(out, id, "Nenhum caderno encontrado na tela inicial do NotebookLM. Verifique se você está autenticado ou se possui cadernos criados.")
-			return
+			return toolSuccess("Nenhum caderno encontrado na tela inicial do NotebookLM. Verifique se você está autenticado ou se possui cadernos criados.")
 		}
 		resJSON, _ := json.MarshalIndent(notebooks, "", "  ")
-		sendToolSuccess(out, id, string(resJSON))
+		return toolSuccess(string(resJSON))
 
 	case "notebooklm_ask":
 		notebookID, _ := args["notebook_id"].(string)
 		query, _ := args["query"].(string)
 		if notebookID == "" || query == "" {
-			sendToolError(out, id, "Os campos 'notebook_id' e 'query' são obrigatórios.")
-			return
+			return toolError("Os campos 'notebook_id' e 'query' são obrigatórios.")
 		}
 		res, err := AskNotebook(info, 0, notebookID, query)
 		if err != nil {
-			sendToolError(out, id, fmt.Sprintf("Erro ao consultar caderno: %v", err))
-			return
+			return toolError(fmt.Sprintf("Erro ao consultar caderno: %v", err))
 		}
 		resJSON, _ := json.MarshalIndent(res, "", "  ")
-		sendToolSuccess(out, id, string(resJSON))
+		return toolSuccess(string(resJSON))
 
 	case "notebooklm_push":
 		notebookID, _ := args["notebook_id"].(string)
 		title, _ := args["title"].(string)
 		content, _ := args["content"].(string)
 		if notebookID == "" || content == "" {
-			sendToolError(out, id, "Os campos 'notebook_id' e 'content' são obrigatórios.")
-			return
+			return toolError("Os campos 'notebook_id' e 'content' são obrigatórios.")
 		}
 		if err := PushSource(info, 0, notebookID, title, content); err != nil {
-			sendToolError(out, id, fmt.Sprintf("Erro ao adicionar nota: %v", err))
-			return
+			return toolError(fmt.Sprintf("Erro ao adicionar nota: %v", err))
 		}
-		sendToolSuccess(out, id, fmt.Sprintf("Nota '%s' adicionada com sucesso ao caderno %s.", title, notebookID))
+		return toolSuccess(fmt.Sprintf("Nota '%s' adicionada com sucesso ao caderno %s.", title, notebookID))
 
 	case "notebooklm_add_source":
 		notebookID, _ := args["notebook_id"].(string)
 		sourceURL, _ := args["url"].(string)
 		if notebookID == "" || sourceURL == "" {
-			sendToolError(out, id, "Os campos 'notebook_id' e 'url' são obrigatórios.")
-			return
+			return toolError("Os campos 'notebook_id' e 'url' são obrigatórios.")
 		}
 		if err := AddSourceURL(info, 0, notebookID, sourceURL); err != nil {
-			sendToolError(out, id, fmt.Sprintf("Erro ao adicionar fonte: %v", err))
-			return
+			return toolError(fmt.Sprintf("Erro ao adicionar fonte: %v", err))
 		}
-		sendToolSuccess(out, id, fmt.Sprintf("Fonte '%s' adicionada com sucesso ao caderno %s.", sourceURL, notebookID))
-
-	case "google_calendar_list_events":
-		tokenGetter := func(ctx context.Context) (string, error) {
-			return getWorkspaceToken(info)
-		}
-		client := workspace.NewCalendarClient(nil, "", tokenGetter)
-		maxResults := 20
-		if mr, ok := args["max_results"].(float64); ok && mr > 0 {
-			maxResults = int(mr)
-		}
-		var timeMin, timeMax time.Time
-		if tm, ok := args["time_min"].(string); ok && tm != "" {
-			timeMin, _ = time.Parse(time.RFC3339, tm)
-		}
-		if tm, ok := args["time_max"].(string); ok && tm != "" {
-			timeMax, _ = time.Parse(time.RFC3339, tm)
-		}
-		events, err := client.ListEvents(context.Background(), "primary", timeMin, timeMax, maxResults)
-		if err != nil {
-			sendToolError(out, id, fmt.Sprintf("Erro ao listar eventos do Google Calendar: %v", err))
-			return
-		}
-		resJSON, _ := json.MarshalIndent(events, "", "  ")
-		sendToolSuccess(out, id, string(resJSON))
-
-	case "google_calendar_create_event":
-		summary, _ := args["summary"].(string)
-		startTimeStr, _ := args["start_time"].(string)
-		if summary == "" || startTimeStr == "" {
-			sendToolError(out, id, "Os campos 'summary' e 'start_time' são obrigatórios.")
-			return
-		}
-		startTime, err := time.Parse(time.RFC3339, startTimeStr)
-		if err != nil {
-			sendToolError(out, id, fmt.Sprintf("Formato de 'start_time' inválido (use RFC3339, ex: 2026-10-15T14:00:00Z): %v", err))
-			return
-		}
-		var endTime time.Time
-		if etStr, ok := args["end_time"].(string); ok && etStr != "" {
-			endTime, _ = time.Parse(time.RFC3339, etStr)
-		}
-		desc, _ := args["description"].(string)
-		loc, _ := args["location"].(string)
-
-		tokenGetter := func(ctx context.Context) (string, error) {
-			return getWorkspaceToken(info)
-		}
-		client := workspace.NewCalendarClient(nil, "", tokenGetter)
-		created, err := client.CreateEvent(context.Background(), "primary", workspace.CalendarEvent{
-			Summary:     summary,
-			Description: desc,
-			Location:    loc,
-			Start:       startTime,
-			End:         endTime,
-		})
-		if err != nil {
-			sendToolError(out, id, fmt.Sprintf("Erro ao criar evento no Google Calendar: %v", err))
-			return
-		}
-		resJSON, _ := json.MarshalIndent(created, "", "  ")
-		sendToolSuccess(out, id, string(resJSON))
-
-	case "google_docs_read":
-		docID, _ := args["document_id"].(string)
-		if docID == "" {
-			sendToolError(out, id, "O campo 'document_id' é obrigatório.")
-			return
-		}
-		tokenGetter := func(ctx context.Context) (string, error) {
-			return getWorkspaceToken(info)
-		}
-		client := workspace.NewDocsClient(nil, "", tokenGetter)
-		doc, err := client.GetDocument(context.Background(), docID)
-		if err != nil {
-			sendToolError(out, id, fmt.Sprintf("Erro ao ler Google Doc: %v", err))
-			return
-		}
-		resJSON, _ := json.MarshalIndent(doc, "", "  ")
-		sendToolSuccess(out, id, string(resJSON))
-
-	case "google_docs_create":
-		title, _ := args["title"].(string)
-		content, _ := args["content"].(string)
-		if title == "" {
-			sendToolError(out, id, "O campo 'title' é obrigatório.")
-			return
-		}
-		tokenGetter := func(ctx context.Context) (string, error) {
-			return getWorkspaceToken(info)
-		}
-		client := workspace.NewDocsClient(nil, "", tokenGetter)
-		created, err := client.CreateDocument(context.Background(), title, content)
-		if err != nil {
-			sendToolError(out, id, fmt.Sprintf("Erro ao criar Google Doc: %v", err))
-			return
-		}
-		resJSON, _ := json.MarshalIndent(created, "", "  ")
-		sendToolSuccess(out, id, string(resJSON))
+		return toolSuccess(fmt.Sprintf("Fonte '%s' adicionada com sucesso ao caderno %s.", sourceURL, notebookID))
 
 	default:
-		sendToolError(out, id, fmt.Sprintf("Ferramenta '%s' não suportada.", name))
+		return toolError(fmt.Sprintf("Ferramenta '%s' não suportada.", name))
 	}
 }
 
-func sendToolSuccess(out io.Writer, id interface{}, text string) {
-	sendResult(out, id, ToolCallResult{
+func toolSuccess(text string) ToolCallResult {
+	return ToolCallResult{
 		Content: []ToolContent{
 			{Type: "text", Text: text},
 		},
 		IsError: false,
-	})
+	}
 }
 
-func sendToolError(out io.Writer, id interface{}, text string) {
-	sendResult(out, id, ToolCallResult{
+func toolError(text string) ToolCallResult {
+	return ToolCallResult{
 		Content: []ToolContent{
 			{Type: "text", Text: text},
 		},
 		IsError: true,
-	})
+	}
+}
+
+func sendToolError(out io.Writer, id interface{}, text string) {
+	sendResult(out, id, toolError(text))
 }
 
 func sendResult(out io.Writer, id interface{}, result interface{}) {
