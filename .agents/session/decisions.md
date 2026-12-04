@@ -52,4 +52,12 @@
   4. Dividir os 9 arquivos Go acima de 500 linhas em módulos coesos por domínio (`<= 375` linhas cada) e garantir o teto de 500 linhas via `TestQA_ProductionFileLineCeiling`.
   5. Elevar cobertura do `internal/installer` (44.7% -> 89.7%) com testes unitários para o ciclo de vida do MCP `google-calendar`.
 
+### [2026-12-04] Enxugamento v0.6.0 ("Menos é Mais"), MCP Unificado e Reuso Estrito de Aba Única
+- **Contexto:** O `agyo` havia acumulado workflows pessoais/redundantes (`agyo study`, `agyo google` / `internal/workspace`, `about`, `agents/`, `docs/articles/`), 3 servidores MCP separados, e um bug em que testes e chamadas de NotebookLM sem ID de aba abriam múltiplas abas `https://notebook.google.com/` na porta `9222`.
+- **Decisão:**
+  1. Remover `cmd/agyo/study*`, `cmd/agyo/google*`, `internal/workspace`, `internal/installer/google_mcp*`, `about`, `agents/`, `docs/articles/`, specs 10/11 e as 4 student skills extras de `templates/skills/` (mantendo apenas `templates/skills/agyo`).
+  2. Unificar `notebooklm` e `computer` em `agyo mcp [--only notebooklm|computer]` (`cmd/agyo/cmd_mcp.go`), mantendo `notebooklm mcp` e `computer mcp` compatíveis, e enxugar `agyo --help` para 14 comandos principais.
+  3. Bloquear a porta `9222` durante `testing.Testing()` em `internal/profile` (`isTestBlockedDefaultPort`) e garantir reuso/navegação in-place via `ensureNotebookTab` em `internal/notebook` para jamais duplicar abas no Chrome isolado.
+
+
 

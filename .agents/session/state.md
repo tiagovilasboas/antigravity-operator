@@ -1,17 +1,15 @@
 # Estado da Sessão
 
 ## Objetivo Atual
-- Manter o `antigravity-operator` (`agyo`) limpo, aderente a SRP (teto hard de 500 linhas por arquivo Go de produção), com hooks versionados via `lefthook` e alta cobertura de testes.
+- Manter o `antigravity-operator` (`agyo`) enxuto e focado no Outer Harness (Session Agent, CDP isolado, Computer Use e NotebookLM) sob o servidor MCP unificado `agyo mcp`.
 
 ## Status em Tempo Real
-- **Fase Atual:** Limpeza de arquivos de outros harnesses/duplicados, hooks versionados (`lefthook.yml`), refactor SRP dos 9 pacotes >500 linhas e suite de testes do `google-calendar` MCP concluídos.
+- **Fase Atual:** Enxugamento `v0.6.0` concluído (`study`, `internal/workspace`, `about`, `agents/`, `docs/articles/` e skills extras removidos), `agyo mcp` unificado e bug de abas duplicadas na porta `9222` corrigido na raiz.
 - **Branch:** `main`
 - **Bloqueios:** Nenhum
 - **Última Validação:**
-  - `make check` (`gofmt`, `go vet ./...`, `scripts/check-mcp-packages.sh`, `go test -race ./...` nos 17 pacotes, `GOOS=linux GOARCH=amd64 go vet ./...`) 100% verde.
-  - `TestQA_ProductionFileLineCeiling` e `TestQA_ZeroEmDashesRule` passando (maior arquivo Go de produção: 498 linhas).
-  - Cobertura de `internal/installer` elevada de 44.7% para 89.7%.
-  - `make hooks` configurado via `lefthook.yml` (`commit-msg`, `pre-commit`, `pre-push`).
+  - `make check` (`gofmt`, `go vet ./...`, `scripts/check-mcp-packages.sh`, `go test -race ./...` em 16/16 pacotes, `GOOS=linux GOARCH=amd64 go vet ./...`) 100% verde.
+  - Porta `9222` verificada após bateria completa de testes: zero abas duplicadas criadas.
 
 ## Próximos Passos Imediatos
-1. Avaliar corte da release `v0.6.0` quando apropriado.
+1. Publicar release `v0.6.0` e sincronizar `homebrew-tap` + `Formula/agyo.rb`.

@@ -36,13 +36,6 @@
 > 📦 *Histórico compactado: 5 tarefas concluídas arquivadas em [completed-tasks-2026-10-08.md](archive/completed-tasks-2026-10-08.md)*
 - [x] Versionamento de hooks (`lefthook.yml`, `scripts/strip-agent-attribution.sh`, `make check`, `make hooks`)
 - [x] Split SRP dos 9 arquivos Go >500 linhas e sensor `TestQA_ProductionFileLineCeiling`
-- [x] Cobertura de testes para MCP `google-calendar` em `internal/installer/google_mcp_test.go` (44.7% -> 89.7%)
-
-
-
-### Cronograma de Prova: Engenharia de Software
-- [ ] 2026-11-18: Fundamentos e Leitura Base de Engenharia de Software (Revisao dos conceitos centrais e resumos)
-- [ ] 2026-11-20: Resolucao de Exercicios de Engenharia de Software (Pratica intensiva de listas e exercicios chave)
-- [ ] 2026-11-22: Simulado e Mapeamento de Gaps de Engenharia de Software (Simulado contra o relogio e levantamento de duvidas)
-- [ ] 2026-11-24: Revisao Leve e Flashcards de Engenharia de Software (Passada rapida nos flashcards e descanso mental)
-- [ ] 2026-11-25: Avaliacao: Dia da Prova de Engenharia de Software (Dia do exame presencial ou online)
+- [x] Enxugamento v0.6.0 (remoção de `study`, `google`/`workspace`, `about`, `agents/`, `docs/articles/` e skills extras)
+- [x] Servidor MCP unificado `agyo mcp` (`cmd/agyo/cmd_mcp.go`) e CLI enxuta (14 comandos)
+- [x] Correção do bug de abas duplicadas (bloqueio de porta 9222 em testes + `ensureNotebookTab` single-tab reuse)
