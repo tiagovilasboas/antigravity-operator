@@ -132,3 +132,14 @@ func TestStop_DeadPID(t *testing.T) {
 		t.Errorf("expected PID file to be cleaned up, but got %d", pid)
 	}
 }
+
+func TestStart_BlocksDefaultPortInTests(t *testing.T) {
+	info := &platform.Info{
+		ChromeBin:      "/bin/true",
+		BrowserProfile: t.TempDir(),
+	}
+	err := profile.Start(info, profile.StartOptions{Port: profile.DefaultDebugPort})
+	if err == nil || !strings.Contains(err.Error(), "isolada durante testes") {
+		t.Fatalf("expected Start on port 9222 to be blocked during tests, got: %v", err)
+	}
+}

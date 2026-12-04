@@ -8,8 +8,35 @@ import (
 	"net/url"
 	"os"
 	"strings"
+	"testing"
 	"time"
 )
+
+// isTestBlockedDefaultPort impede que execucoes de go test se conectem ou abram
+// abas na sessao real do usuario na porta 9222; testes devem usar porta efemera.
+func isTestBlockedDefaultPort(port int) bool {
+	return testing.Testing() && port == DefaultDebugPort
+}
+
+// normalizeTabURL padroniza URLs para evitar abertura de abas duplicadas por
+// variacoes de trailing slash, maiusculas ou redirect de dominio do NotebookLM.
+func normalizeTabURL(raw string) string {
+	u, err := url.Parse(strings.TrimSpace(raw))
+	if err != nil || u.Hostname() == "" {
+		return strings.ToLower(strings.TrimRight(strings.TrimSpace(raw), "/"))
+	}
+	host := strings.ToLower(u.Hostname())
+	if host == "notebooklm.google.com" {
+		host = "notebook.google.com"
+	}
+	if port := u.Port(); port != "" {
+		u.Host = host + ":" + port
+	} else {
+		u.Host = host
+	}
+	u.Path = strings.TrimRight(u.Path, "/")
+	return strings.ToLower(u.String())
+}
 
 // Tab representa uma aba ou alvo de inspeção do Chrome DevTools.
 type Tab struct {
@@ -24,6 +51,9 @@ type Tab struct {
 func ListTabs(port int) ([]Tab, error) {
 	if port <= 0 {
 		port = DefaultDebugPort
+	}
+	if isTestBlockedDefaultPort(port) {
+		return nil, fmt.Errorf("porta padrao %d isolada durante testes automatizados (use mock em porta efemera)", DefaultDebugPort)
 	}
 	endpoint := fmt.Sprintf("http://127.0.0.1:%d/json", port)
 	client := http.Client{Timeout: 2 * time.Second}
@@ -51,6 +81,9 @@ func ListTabs(port int) ([]Tab, error) {
 func OpenTab(port int, targetURL string) (*Tab, error) {
 	if port <= 0 {
 		port = DefaultDebugPort
+	}
+	if isTestBlockedDefaultPort(port) {
+		return nil, fmt.Errorf("porta padrao %d isolada durante testes automatizados (use mock em porta efemera)", DefaultDebugPort)
 	}
 	endpoint := fmt.Sprintf("http://127.0.0.1:%d/json/new?%s", port, url.QueryEscape(targetURL))
 	client := http.Client{Timeout: 3 * time.Second}
@@ -84,6 +117,9 @@ func OpenTab(port int, targetURL string) (*Tab, error) {
 func CloseTab(port int, targetID string) error {
 	if port <= 0 {
 		port = DefaultDebugPort
+	}
+	if isTestBlockedDefaultPort(port) {
+		return fmt.Errorf("porta padrao %d isolada durante testes automatizados (use mock em porta efemera)", DefaultDebugPort)
 	}
 	endpoint := fmt.Sprintf("http://127.0.0.1:%d/json/close/%s", port, targetID)
 	client := http.Client{Timeout: 2 * time.Second}
@@ -133,6 +169,12 @@ func EnsureTab(port int, targetURL string, urlSubstr string) (*Tab, error) {
 
 // NavigateTab navega uma aba existente para targetURL via comando CDP Page.navigate.
 func NavigateTab(port int, tabID string, targetURL string) (*Tab, error) {
+	if port <= 0 {
+		port = DefaultDebugPort
+	}
+	if isTestBlockedDefaultPort(port) {
+		return nil, fmt.Errorf("porta padrao %d isolada durante testes automatizados (use mock em porta efemera)", DefaultDebugPort)
+	}
 	tabs, err := ListTabs(port)
 	if err != nil {
 		return nil, err
@@ -172,9 +214,10 @@ func NavigateTab(port int, tabID string, targetURL string) (*Tab, error) {
 func OpenOrReuseTab(port int, targetURL string, forceNewTab bool) (*Tab, bool, error) {
 	if !forceNewTab {
 		if tabs, err := ListTabs(port); err == nil {
-			// 1. Verifica se já existe aba com a mesma URL (ou mesma URL base sem query transitória)
+			wantNorm := normalizeTabURL(targetURL)
+			// 1. Verifica se já existe aba com a mesma URL normalizada
 			for i := range tabs {
-				if strings.EqualFold(strings.TrimRight(tabs[i].URL, "/"), strings.TrimRight(targetURL, "/")) {
+				if normalizeTabURL(tabs[i].URL) == wantNorm {
 					return &tabs[i], true, nil
 				}
 			}

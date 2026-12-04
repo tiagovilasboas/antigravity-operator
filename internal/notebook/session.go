@@ -109,10 +109,47 @@ func OpenSession(info *platform.Info, port int) (*profile.Tab, error) {
 		return tab, nil
 	}
 
-	tab, err = profile.OpenTab(port, NotebookLMBaseURL)
+	tab, _, err = profile.OpenOrReuseTab(port, NotebookLMBaseURL, false)
 	if err != nil {
 		return nil, fmt.Errorf("falha ao abrir aba do NotebookLM: %w", err)
 	}
 
 	return tab, nil
+}
+
+// ensureNotebookTab reutiliza a aba ativa do NotebookLM sem criar abas duplicadas.
+// Se matchSubstr ja estiver na URL da aba, retorna sem navegar; caso contrario,
+// navega na aba existente do NotebookLM in-place via Page.navigate. So abre
+// (ou reaproveita uma aba em branco) quando nao existe nenhuma aba do NotebookLM.
+func ensureNotebookTab(port int, targetURL string, matchSubstr string) (*profile.Tab, bool, error) {
+	if matchSubstr != "" {
+		tab, err := profile.FindTab(port, matchSubstr)
+		if err != nil {
+			return nil, false, err
+		}
+		if tab != nil {
+			return tab, false, nil
+		}
+	}
+
+	existing, err := FindNotebookLMTab(port)
+	if err != nil {
+		return nil, false, err
+	}
+	if existing != nil {
+		if matchSubstr == "" || strings.Contains(existing.URL, matchSubstr) {
+			return existing, false, nil
+		}
+		navTab, err := profile.NavigateTab(port, existing.ID, targetURL)
+		if err != nil {
+			return nil, false, err
+		}
+		return navTab, true, nil
+	}
+
+	tab, _, err := profile.OpenOrReuseTab(port, targetURL, false)
+	if err != nil {
+		return nil, false, err
+	}
+	return tab, true, nil
 }

@@ -69,6 +69,11 @@ func CheckStatusOnPort(profileDir string, port int) Status {
 		}
 	}
 
+	if isTestBlockedDefaultPort(port) {
+		st.IsRunning = false
+		return st
+	}
+
 	endpoint := fmt.Sprintf("http://127.0.0.1:%d/json/version", port)
 	client := http.Client{Timeout: 800 * time.Millisecond}
 	resp, err := client.Get(endpoint)
@@ -105,6 +110,9 @@ func Start(info *platform.Info, opts StartOptions) error {
 	port := opts.Port
 	if port <= 0 {
 		port = DefaultDebugPort
+	}
+	if isTestBlockedDefaultPort(port) {
+		return fmt.Errorf("porta padrao %d isolada durante testes automatizados (use mock em porta efemera)", DefaultDebugPort)
 	}
 
 	// 1. Assegurar que o diretório de perfil existe

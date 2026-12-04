@@ -13,6 +13,7 @@ import (
 	"net/http/httptest"
 	"strconv"
 	"strings"
+	"sync/atomic"
 	"testing"
 
 	"github.com/tiagovilasboas/antigravity-operator/internal/notebook"
@@ -183,8 +184,13 @@ func TestNotebook_ServeMCP_Lifecycle(t *testing.T) {
 	if err := json.Unmarshal([]byte(lines[2]), &toolsResp); err != nil {
 		t.Fatalf("failed to parse toolsResp: %v", err)
 	}
-	if len(toolsResp.Result.Tools) < 4 {
-		t.Errorf("expected at least 4 tools, got %d", len(toolsResp.Result.Tools))
+	if len(toolsResp.Result.Tools) != 5 {
+		t.Errorf("expected 5 tools, got %d", len(toolsResp.Result.Tools))
+	}
+	for _, tl := range toolsResp.Result.Tools {
+		if !strings.HasPrefix(tl.Name, "notebooklm_") {
+			t.Errorf("unexpected tool name in notebook MCP: %s", tl.Name)
+		}
 	}
 
 	// Verifica tools/call notebooklm_status
@@ -311,30 +317,6 @@ func TestNotebook_MCPToolExecutionCoverage(t *testing.T) {
 	out = callTool("notebooklm_list", map[string]interface{}{})
 	if !strings.Contains(out, "Erro ao listar cadernos") {
 		t.Errorf("expected error on inactive port for notebooklm_list: %s", out)
-	}
-
-	// 6. google_calendar_list_events without auth
-	out = callTool("google_calendar_list_events", map[string]interface{}{})
-	if !strings.Contains(out, "não autenticado") {
-		t.Errorf("expected auth error for google_calendar_list_events: %s", out)
-	}
-
-	// 7. google_calendar_create_event missing summary
-	out = callTool("google_calendar_create_event", map[string]interface{}{})
-	if !strings.Contains(out, "obrigatórios") {
-		t.Errorf("expected required fields error for google_calendar_create_event: %s", out)
-	}
-
-	// 8. google_docs_read missing document_id
-	out = callTool("google_docs_read", map[string]interface{}{})
-	if !strings.Contains(out, "obrigatório") {
-		t.Errorf("expected required field error for google_docs_read: %s", out)
-	}
-
-	// 9. google_docs_create missing title
-	out = callTool("google_docs_create", map[string]interface{}{})
-	if !strings.Contains(out, "obrigatório") {
-		t.Errorf("expected required field error for google_docs_create: %s", out)
 	}
 }
 
@@ -568,5 +550,171 @@ func TestNotebook_CDP_Evaluation_FullFlow(t *testing.T) {
 	outLines := strings.Split(strings.TrimSpace(out.String()), "\n")
 	if len(outLines) != 4 {
 		t.Fatalf("expected 4 responses from ServeMCP, got %d: %s", len(outLines), out.String())
+	}
+}
+
+func TestNotebook_SingleTabReuse_NoDuplicateTabs(t *testing.T) {
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatalf("failed to listen: %v", err)
+	}
+	defer ln.Close()
+
+	port := ln.Addr().(*net.TCPAddr).Port
+	var newTabCalls int32
+	var navigateCalls int32
+
+	go func() {
+		for {
+			conn, err := ln.Accept()
+			if err != nil {
+				return
+			}
+			go func(c net.Conn) {
+				defer c.Close()
+				r := bufio.NewReader(c)
+				reqLine, err := r.ReadString('\n')
+				if err != nil {
+					return
+				}
+				if strings.Contains(reqLine, "/json/new") {
+					atomic.AddInt32(&newTabCalls, 1)
+					_, _ = c.Write([]byte("HTTP/1.1 500 Internal Server Error\r\nContent-Length: 0\r\n\r\n"))
+					return
+				}
+				if strings.HasPrefix(reqLine, "GET /json") && !strings.Contains(reqLine, "devtools") {
+					for {
+						line, err := r.ReadString('\n')
+						if err != nil || line == "\r\n" {
+							break
+						}
+					}
+					tabs := []profile.Tab{{
+						ID:                   "tab-nb-1",
+						Title:                "NotebookLM",
+						Type:                 "page",
+						URL:                  "https://notebook.google.com/notebook/nb-1",
+						WebSocketDebuggerURL: fmt.Sprintf("ws://127.0.0.1:%d/devtools/page/tab-nb-1", port),
+					}}
+					body, _ := json.Marshal(tabs)
+					resp := fmt.Sprintf("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: %d\r\n\r\n%s", len(body), string(body))
+					_, _ = c.Write([]byte(resp))
+					return
+				}
+				if strings.Contains(reqLine, "devtools") {
+					var secKey string
+					for {
+						line, err := r.ReadString('\n')
+						if err != nil || line == "\r\n" {
+							break
+						}
+						if strings.HasPrefix(strings.ToLower(line), "sec-websocket-key:") {
+							parts := strings.SplitN(line, ":", 2)
+							if len(parts) == 2 {
+								secKey = strings.TrimSpace(parts[1])
+							}
+						}
+					}
+					h := sha1.New()
+					h.Write([]byte(secKey + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"))
+					acceptKey := base64.StdEncoding.EncodeToString(h.Sum(nil))
+					_, _ = c.Write([]byte(fmt.Sprintf("HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: %s\r\n\r\n", acceptKey)))
+
+					for {
+						if _, err := r.ReadByte(); err != nil {
+							return
+						}
+						b1, err := r.ReadByte()
+						if err != nil {
+							return
+						}
+						length := int(b1 & 0x7F)
+						if length == 126 {
+							lenBytes := make([]byte, 2)
+							if _, err := io.ReadFull(r, lenBytes); err != nil {
+								return
+							}
+							length = int(lenBytes[0])<<8 | int(lenBytes[1])
+						}
+						mask := make([]byte, 4)
+						if _, err := io.ReadFull(r, mask); err != nil {
+							return
+						}
+						payload := make([]byte, length)
+						if _, err := io.ReadFull(r, payload); err != nil {
+							return
+						}
+						for i := 0; i < length; i++ {
+							payload[i] ^= mask[i%4]
+						}
+
+						var reqData map[string]interface{}
+						_ = json.Unmarshal(payload, &reqData)
+						reqID, _ := reqData["id"].(float64)
+						method, _ := reqData["method"].(string)
+
+						var respObj map[string]interface{}
+						if method == "Page.navigate" {
+							atomic.AddInt32(&navigateCalls, 1)
+							respObj = map[string]interface{}{
+								"id":     int(reqID),
+								"result": map[string]interface{}{"frameId": "frame-1"},
+							}
+						} else {
+							params, _ := reqData["params"].(map[string]interface{})
+							expr, _ := params["expression"].(string)
+							var retVal interface{} = map[string]interface{}{"ok": true}
+							valType := "object"
+							if strings.Contains(expr, "return pairs.length") {
+								retVal = 0
+								valType = "number"
+							} else if strings.Contains(expr, "chat-message-pair") {
+								retVal = map[string]interface{}{
+									"ready":     true,
+									"answer":    "Reuso de aba confirmado.",
+									"citations": []string{},
+									"length":    24,
+								}
+							} else if strings.Contains(expr, "query-box-input") {
+								retVal = map[string]interface{}{"ok": true, "submittedVia": "enter"}
+							}
+							respObj = map[string]interface{}{
+								"id": int(reqID),
+								"result": map[string]interface{}{
+									"result": map[string]interface{}{"type": valType, "value": retVal},
+								},
+							}
+						}
+						respPayload, _ := json.Marshal(respObj)
+						var frame bytes.Buffer
+						frame.WriteByte(0x81)
+						if len(respPayload) < 126 {
+							frame.WriteByte(byte(len(respPayload)))
+						} else {
+							frame.WriteByte(126)
+							frame.WriteByte(byte(len(respPayload) >> 8))
+							frame.WriteByte(byte(len(respPayload) & 0xFF))
+						}
+						frame.Write(respPayload)
+						_, _ = c.Write(frame.Bytes())
+					}
+				}
+			}(conn)
+		}
+	}()
+
+	info := &platform.Info{BrowserProfile: t.TempDir()}
+	ans, err := notebook.AskNotebook(info, port, "nb-2", "Teste de reuso")
+	if err != nil {
+		t.Fatalf("AskNotebook failed when reusing existing NotebookLM tab: %v", err)
+	}
+	if !strings.Contains(ans.Answer, "Reuso de aba confirmado") {
+		t.Errorf("unexpected answer: %+v", ans)
+	}
+	if got := atomic.LoadInt32(&newTabCalls); got != 0 {
+		t.Errorf("expected 0 /json/new calls (single-tab reuse), got %d", got)
+	}
+	if got := atomic.LoadInt32(&navigateCalls); got < 1 {
+		t.Errorf("expected >= 1 Page.navigate calls when switching notebooks, got %d", got)
 	}
 }

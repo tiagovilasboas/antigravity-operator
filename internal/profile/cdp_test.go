@@ -442,3 +442,21 @@ func TestCDP_AsyncEventsAndPingHandling(t *testing.T) {
 		t.Errorf("expected 'FilteredAsyncSuccess', got '%s'", val)
 	}
 }
+
+func TestCDP_TestEnvBlocksRealDefaultPort(t *testing.T) {
+	if _, err := profile.ListTabs(profile.DefaultDebugPort); err == nil {
+		t.Error("expected ListTabs on default port 9222 to be blocked during tests")
+	}
+	if _, err := profile.OpenTab(profile.DefaultDebugPort, "https://example.com"); err == nil {
+		t.Error("expected OpenTab on default port 9222 to be blocked during tests")
+	}
+	if _, err := profile.NavigateTab(profile.DefaultDebugPort, "tab-1", "https://example.com"); err == nil {
+		t.Error("expected NavigateTab on default port 9222 to be blocked during tests")
+	}
+	if err := profile.CloseTab(profile.DefaultDebugPort, "tab-1"); err == nil {
+		t.Error("expected CloseTab on default port 9222 to be blocked during tests")
+	}
+	if st := profile.CheckStatusOnPort(t.TempDir(), profile.DefaultDebugPort); st.IsRunning {
+		t.Error("expected CheckStatusOnPort on default port 9222 to report IsRunning=false during tests")
+	}
+}

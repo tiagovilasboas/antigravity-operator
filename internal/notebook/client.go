@@ -19,15 +19,11 @@ func ListNotebooks(info *platform.Info, port int) ([]Notebook, error) {
 		port = profile.DefaultDebugPort
 	}
 
-	tab, err := FindNotebookLMTab(port)
+	tab, navigated, err := ensureNotebookTab(port, NotebookLMBaseURL, "")
 	if err != nil {
-		return nil, fmt.Errorf("falha ao consultar abas do Chrome: %w", err)
+		return nil, fmt.Errorf("falha ao acessar aba do NotebookLM: %w", err)
 	}
-	if tab == nil {
-		tab, err = profile.OpenTab(port, NotebookLMBaseURL)
-		if err != nil {
-			return nil, fmt.Errorf("falha ao abrir aba do NotebookLM: %w", err)
-		}
+	if navigated {
 		// Aguarda carregamento inicial
 		time.Sleep(1500 * time.Millisecond)
 	}
@@ -111,7 +107,7 @@ func AskNotebook(info *platform.Info, port int, notebookID, query string) (*AskR
 	}
 
 	targetURL := fmt.Sprintf("%s/notebook/%s", NotebookLMBaseURL, notebookID)
-	tab, err := profile.EnsureTab(port, targetURL, "/notebook/"+notebookID)
+	tab, _, err := ensureNotebookTab(port, targetURL, "/notebook/"+notebookID)
 	if err != nil {
 		return nil, fmt.Errorf("falha ao acessar caderno %s: %w", notebookID, err)
 	}
@@ -259,7 +255,7 @@ func PushSource(info *platform.Info, port int, notebookID, title, content string
 	}
 
 	targetURL := fmt.Sprintf("%s/notebook/%s", NotebookLMBaseURL, notebookID)
-	tab, err := profile.EnsureTab(port, targetURL, "/notebook/"+notebookID)
+	tab, _, err := ensureNotebookTab(port, targetURL, "/notebook/"+notebookID)
 	if err != nil {
 		return fmt.Errorf("falha ao acessar caderno %s: %w", notebookID, err)
 	}
@@ -357,7 +353,7 @@ func AddSourceURL(info *platform.Info, port int, notebookID, sourceURL string) e
 	}
 
 	targetURL := fmt.Sprintf("%s/notebook/%s", NotebookLMBaseURL, notebookID)
-	tab, err := profile.EnsureTab(port, targetURL, "/notebook/"+notebookID)
+	tab, _, err := ensureNotebookTab(port, targetURL, "/notebook/"+notebookID)
 	if err != nil {
 		return fmt.Errorf("falha ao acessar caderno %s: %w", notebookID, err)
 	}
