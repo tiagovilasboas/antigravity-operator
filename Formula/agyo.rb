@@ -1,8 +1,8 @@
 class Agyo < Formula
   desc "Autonomous Session Agent Engine & Outer Harness for Google Antigravity"
   homepage "https://github.com/tiagovilasboas/antigravity-operator"
-  url "https://github.com/tiagovilasboas/antigravity-operator/archive/refs/tags/v0.5.0.tar.gz"
-  sha256 "98342f3d82eb7ad36f9bf8f7b8a776caf03b47e37df5260cb73f2d9f27bcb6fd"
+  url "https://github.com/tiagovilasboas/antigravity-operator/archive/refs/tags/v0.6.0.tar.gz"
+  sha256 "735b5014189b40b98bf2a1cd096b27bf81126f731535ea538a5d09687e629b4e"
   license "MIT"
   head "https://github.com/tiagovilasboas/antigravity-operator.git", branch: "main"
 
