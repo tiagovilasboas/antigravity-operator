@@ -31,7 +31,7 @@ O `antigravity-operator` é um motor de execução e gerenciamento de **Session 
 
 | Pacote / Arquivo | Responsabilidade Canônica |
 |---|---|
-| `cmd/agyo/` | Entrypoint da CLI: roteamento de subcomandos, flags e saída ao usuário |
+| `cmd/agyo/` | Entrypoint da CLI: roteamento de subcomandos, flags, servidor unificado `agyo mcp` e saída ao usuário |
 | `internal/platform/` | Detecção de SO, arquitetura, display (X11/Wayland) e caminhos canônicos (Chrome, `~/.gemini`) |
 | `internal/session/` | Memória `.agents/session/`: init, status, compact, archive/restore, `.agentignore` |
 | `internal/checkpoint/` | Snapshots atômicos da working tree e `rollback` |
@@ -45,7 +45,6 @@ O `antigravity-operator` é um motor de execução e gerenciamento de **Session 
 | `internal/installer/` | `agyo sync`: regras, skill e manifesto MCP no host |
 | `internal/hook/` | Hook git pre-commit de continuidade de sessão |
 | `internal/completion/` | Scripts de autocompletar (bash, zsh, fish) |
-| `internal/workspace/` | Google Workspace Bridge: cliente Calendar v3, Docs v1, OAuth2 loopback e storage |
 | `internal/computer/` | Engine de Computer Use híbrido (Accessibility-First + fallback visual), HID input e MCP |
 | `templates/` | Templates embutidos via `embed.FS` (regras, sessão, MCPs, skills) |
 | `scripts/` | `install.sh` (verifica `checksums.txt`), setup de dev e checagem de pacotes MCP no npm |

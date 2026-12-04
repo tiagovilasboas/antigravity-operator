@@ -116,7 +116,7 @@ flowchart TB
     subgraph Effectors ["Actuators & Execution Hands"]
         Act1["Code & Test Execution (Antigravity IDE/CLI)"]
         Act2["Pure-Go CDP Browser (Port 9222)"]
-        Act3["Google Workspace Bridge (Calendar & Docs)"]
+        Act3["Desktop Computer Use & Unified MCP (agyo mcp)"]
         Act4["Atomic Git Checkpoint & Rollback"]
     end
 
@@ -146,10 +146,9 @@ flowchart TB
 
 | Capability | What it does | Spec |
 |---|---|---|
-| **Student Workflow (agyo study)** | Synthesizes YouTube lectures, generates Feynman guides/flashcards, and schedules reverse exam prep. | [Spec 11](docs/spec/11-STUDENT-WORKFLOW-STUDY.md) |
+| **Unified MCP Server (`agyo mcp`)** | Single stdio JSON-RPC server combining NotebookLM and Computer Use (`--only` filter). | [Spec 08](docs/spec/08-NOTEBOOKLM-E-MCP-SERVER.md) |
 | **Computer Use Engine** | Native desktop automation via Accessibility Tree (`AXUIElement`), batch macros, and stdio MCP server. | [Spec 12](docs/spec/12-COMPUTER-USE-ENGINE.md) |
 | **Brain & Hands (NotebookLM)** | Externalizes dense multimodal knowledge via pure-Go CDP and stdio MCP server. | [Spec 08](docs/spec/08-NOTEBOOKLM-E-MCP-SERVER.md) |
-| **Google Workspace Bridge** | Calendar scheduling and Docs reading/creation via pure-Go OAuth2 and MCP tools. | [Spec 10](docs/spec/10-GOOGLE-WORKSPACE-BRIDGE.md) |
 | **Lifecycle Hooks (Session Agent)** | Hooks directly into Antigravity loop (`PreInvocation`, `PreToolUse`, `PostToolUse`, `Stop`). | [Spec 09](docs/spec/09-LIFECYCLE-HOOKS-SESSION-AGENT.md) |
 | **Deterministic Session Memory** | Persists `.agents/session/` (`state.md`, `decisions.md`, `todo.md`) across chat resets. | [Spec 02](docs/spec/02-MEMORIA-OPERACIONAL-E-SESSAO.md) |
 | **Panic Button & Checkpoints** | Atomic git snapshots and rollback to instantly undo destructive agent edits. | [Spec 04](docs/spec/04-FILESYSTEM-SAFETY-NET-CHECKPOINT.md) |
@@ -174,8 +173,7 @@ flowchart TB
 | `agyo browser start\|stop\|tabs` | Launches and supervises isolated Chrome with pure-Go CDP protocol. | [Spec 05](docs/spec/05-SUPERVISAO-CHROME-E-CDP-PURO.md) |
 | `agyo computer inspect\|shot\|click\|type\|key\|batch\|mcp` | Desktop OS automation (Accessibility-First semantic tree, token-optimized screenshot, and MCP server). | [Spec 12](docs/spec/12-COMPUTER-USE-ENGINE.md) |
 | `agyo notebooklm ask\|mcp` | Queries Google NotebookLM or exposes stdio MCP server for agent IDEs. | [Spec 08](docs/spec/08-NOTEBOOKLM-E-MCP-SERVER.md) |
-| `agyo google auth\|status\|calendar\|docs\|mcp` | Google Workspace bridge (Calendar scheduling with natural dates, .ics export, zero-tab MCP server). | [Spec 10](docs/spec/10-GOOGLE-WORKSPACE-BRIDGE.md) |
-| `agyo study ingest\|exam-prep\|quiz` | Academic workflow: video-to-article, reverse exam planning, and Feynman quiz. | [Spec 11](docs/spec/11-STUDENT-WORKFLOW-STUDY.md) |
+| `agyo mcp [--only notebooklm\|computer]` | Runs the unified stdio MCP server (NotebookLM + Computer Use, optional `--only` filter). | [Spec 08](docs/spec/08-NOTEBOOKLM-E-MCP-SERVER.md) |
 | `agyo doctor [--fix]` | Diagnoses host dependencies, display env, and repairs session files. | [Spec 07](docs/spec/07-SENSORES-DOCTOR-E-SELF-HEALING.md) |
 | `agyo hook install\|uninstall` | Installs git pre-commit hook that compacts sessions and checks continuity. | [Spec 02](docs/spec/02-MEMORIA-OPERACIONAL-E-SESSAO.md) |
 | `agyo hook antigravity [status\|install]` | Manages Antigravity lifecycle hooks (`hooks.json`) for session memory injection. | [Spec 09](docs/spec/09-LIFECYCLE-HOOKS-SESSION-AGENT.md) |
@@ -206,25 +204,11 @@ antigravity-operator/
 │   ├── hook/                 # SRP: Git pre-commit continuity sensor & safeguards
 │   ├── installer/            # SRP: Idempotent rule and MCP manifesto synchronization
 │   ├── notebook/             # SRP: Native Google NotebookLM integration & stdio MCP server
-│   ├── workspace/            # SRP: Google Workspace Bridge (Calendar v3, Docs v1 & loopback auth)
 │   ├── computer/             # SRP: Hybrid Accessibility-First Computer Use engine & MCP server
 │   └── doctor/               # SRP: Machine diagnostic computational sensors
 ├── templates/                # Embedded static assets via //go:embed (zero external deps, incl. skills)
 └── docs/                     # Specifications (docs/spec/) & architecture guides
 ```
-
----
-
-## Student & Research Edition
-
-A tribute to computer science students, researchers, and the **Google AI Pro** access program:
-
-* **Zero-Root Portability:** Static binaries run from user space (`~/`) in locked-down university Linux labs without Docker or `sudo`.
-* **Bonus Skills Included (`templates/skills/`):**
-  * `video-to-article`: Transforms YouTube videos and lectures into study guides and runnable POCs via NotebookLM.
-  * `feynman-code-tutor`: Explains complex algorithms and Big-O through real-world analogies.
-  * `student-study-planner`: Breaks course syllabi into focused 20/80 sprint cycles.
-  * `token-budget-guard`: Prevents wasteful context consumption.
 
 ---
 

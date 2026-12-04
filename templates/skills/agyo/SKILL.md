@@ -138,7 +138,17 @@ agyo computer batch '[{"action":"click","ref":"ref_1"},{"action":"type","text":"
 agyo computer mcp
 ```
 
-### 6. Proteção de Continuidade Git (Pre-Commit Sensor)
+### 6. Servidor MCP Unificado (`agyo mcp`)
+```bash
+# Iniciar o servidor MCP stdio unificado (NotebookLM + Computer Use):
+agyo mcp
+
+# Filtrar apenas um domínio específico (notebooklm ou computer):
+agyo mcp --only notebooklm
+agyo mcp --only computer
+```
+
+### 7. Proteção de Continuidade Git (Pre-Commit Sensor)
 ```bash
 # Instalar o hook de pre-commit no repositório:
 agyo hook install
@@ -147,7 +157,7 @@ agyo hook install
 agyo hook uninstall
 ```
 
-### 7. Sincronização de Regras e Manifestos
+### 8. Sincronização de Regras e Manifestos
 ```bash
 agyo sync
 ```
