@@ -1,15 +1,14 @@
 # Estado da Sessão
 
 ## Objetivo Atual
-- Manter o `antigravity-operator` (`agyo`) enxuto e focado no Outer Harness (Session Agent, CDP isolado, Computer Use e NotebookLM) sob o servidor MCP unificado `agyo mcp`.
+- Manter o `antigravity-operator` (`agyo`) enxuto e focado no Outer Harness (Session Agent, CDP isolado, Computer Use e NotebookLM) sob o servidor MCP unificado `agyo mcp`, com distribuição exclusiva pelo repositório.
 
 ## Status em Tempo Real
-- **Fase Atual:** Enxugamento `v0.6.0` concluído (`study`, `internal/workspace`, `about`, `agents/`, `docs/articles/` e skills extras removidos), `agyo mcp` unificado e bug de abas duplicadas na porta `9222` corrigido na raiz.
+- **Fase Atual:** Release `v0.6.0` publicada; suporte a Homebrew removido para distribuição exclusiva via repositório (`scripts/install.sh`, `go install`, `make install`).
 - **Branch:** `main`
 - **Bloqueios:** Nenhum
 - **Última Validação:**
-  - `make check` (`gofmt`, `go vet ./...`, `scripts/check-mcp-packages.sh`, `go test -race ./...` em 16/16 pacotes, `GOOS=linux GOARCH=amd64 go vet ./...`) 100% verde.
-  - Porta `9222` verificada após bateria completa de testes: zero abas duplicadas criadas.
+  - `make check`, `scripts/install_test.sh` e `make build-linux` validando base sem fórmula ou automação Homebrew.
 
 ## Próximos Passos Imediatos
-1. Publicar release `v0.6.0` e sincronizar `homebrew-tap` + `Formula/agyo.rb`.
+1. Seguir ciclo operacional com releases diretamente pelo repositório.

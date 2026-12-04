@@ -82,33 +82,3 @@ jobs:
           generate_release_notes: true
           draft: false
           prerelease: false
-
-  bump-tap:
-    name: Open Homebrew Tap Bump PR
-    needs: build-release
-    if: startsWith(github.ref, 'refs/tags/')
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-    env:
-      # Fine-grained PAT with Contents + Pull requests (read/write) on
-      # tiagovilasboas/homebrew-tap. Without it this job only logs a notice.
-      HOMEBREW_TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
-    steps:
-      - name: Skip Without HOMEBREW_TAP_TOKEN
-        if: env.HOMEBREW_TAP_TOKEN == ''
-        run: echo "::notice::HOMEBREW_TAP_TOKEN is not set; skipping the tap Formula bump PR."
-
-      - name: Checkout Code
-        if: env.HOMEBREW_TAP_TOKEN != ''
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-        with:
-          persist-credentials: false
-
-      - name: Open Tap Formula Bump PR
-        if: env.HOMEBREW_TAP_TOKEN != ''
-        continue-on-error: true
-        env:
-          GH_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
-          TAG: ${{ github.ref_name }}
-        run: bash scripts/bump-tap-formula.sh

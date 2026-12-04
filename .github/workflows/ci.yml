@@ -46,9 +46,6 @@ jobs:
       - name: Installer Checksum Tests
         run: bash scripts/install_test.sh
 
-      - name: Tap Formula Bump Tests
-        run: bash scripts/bump-tap-formula_test.sh
-
       - name: Build Native Binary
         run: make build
 

@@ -59,5 +59,9 @@
   2. Unificar `notebooklm` e `computer` em `agyo mcp [--only notebooklm|computer]` (`cmd/agyo/cmd_mcp.go`), mantendo `notebooklm mcp` e `computer mcp` compatíveis, e enxugar `agyo --help` para 14 comandos principais.
   3. Bloquear a porta `9222` durante `testing.Testing()` em `internal/profile` (`isTestBlockedDefaultPort`) e garantir reuso/navegação in-place via `ensureNotebookTab` em `internal/notebook` para jamais duplicar abas no Chrome isolado.
 
+### [2026-12-04] Distribuição Exclusiva pelo Repositório (Remoção do Homebrew)
+- **Contexto:** Manter fórmula Homebrew (`Formula/agyo.rb`), script `bump-tap-formula.sh` e secret `HOMEBREW_TAP_TOKEN` adicionava superfície de manutenção desnecessária ao fluxo de releases.
+- **Decisão:** Remover `Formula/`, `scripts/bump-tap-formula*`, o job `bump-tap` do `release.yml`, as referências em `README*`/`PRIVACY.md`/`CONTRIBUTING.md`, o secret `HOMEBREW_TAP_TOKEN` e `Formula/agyo.rb` no `tiagovilasboas/homebrew-tap`, deixando a instalação exclusivamente pelo repositório (`scripts/install.sh`, `go install` ou `make install`).
+
 
 

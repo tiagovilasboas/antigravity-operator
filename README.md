@@ -34,8 +34,8 @@ Install the single static binary with no runtime dependencies:
 # macOS & Linux (Universal installer)
 curl -fsSL https://raw.githubusercontent.com/tiagovilasboas/antigravity-operator/main/scripts/install.sh | bash
 
-# Or via Homebrew
-brew install tiagovilasboas/tap/agyo
+# Or via Go
+go install github.com/tiagovilasboas/antigravity-operator/cmd/agyo@latest
 ```
 
 Inside any git repository:
